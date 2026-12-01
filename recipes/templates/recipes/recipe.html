@@ -44,7 +44,7 @@
                 <p><strong> Servings: </strong> {{recipe.servings}} </p> 
             {% endif %}
 
-            {% if recipe.read_time %}
+            {% if recipe.ready_time %}
                 <p><strong> Ready in: </strong> {{recipe.ready_time}} mins</p>
             {% endif %}
         </div>
@@ -64,7 +64,7 @@
             <section class = "recipe-instructions">
                 <h2> Instructions </h2>
                 {{recipe.instructions|safe}}
-
+            
             </section> 
         </div>
         {% if recipe.source_url %}

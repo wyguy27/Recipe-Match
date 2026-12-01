@@ -1,47 +1,48 @@
-import requests, os
-from django.http import HttpResponse, Http404
-from django.shortcuts import render, get_object_or_404
-from django.templatetags.static import static
-from django.db.models import F
-from dotenv import load_dotenv
-from .models import Recipe, Cuisine, Ingredient, RecipeIngredient
+from django.db.models import Count, F, Sum
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, render
 
-load_dotenv()
-SPOONACULAR_API_KEY = os.getenv("API_KEY")
+from .models import Cuisine, Recipe
+
 POPULAR_RECIPE_COUNT = 9
-POPULAR_CUISINE_COUNT = 6
+POPULAR_CUISINE_COUNT = 4
 CUISINE_RECIPE_COUNT = 9
+SEARCH_RESULT_COUNT = 30
+
+# Checkbox name on the search form -> Diet.name values stored in the database
+DIET_FILTERS = {
+    "gluten": ["gluten free"],
+    "keto": ["ketogenic"],
+    "vegetarian": ["vegetarian", "lacto ovo vegetarian"],
+    "vegan": ["vegan"],
+    "pescetarian": ["pescetarian", "pescatarian"],
+}
 
 
-def clean_recipe_images(recipes):
-    cleaned_recipes = recipes
-    for recipe in cleaned_recipes:
-        if not recipe.image:
-            recipe.image = "" # static(r"recipes/food.png")
-
-    return cleaned_recipes
+def popular_recipes(queryset=None):
+    """Recipes ordered by visits, with id as a stable tie-breaker."""
+    if queryset is None:
+        queryset = Recipe.objects.all()
+    return queryset.order_by("-visited_count", "id")
 
 
 def index(request):
-    popular_recipes = Recipe.objects.order_by('-visited_count')[:POPULAR_RECIPE_COUNT]
-    popular_recipes = clean_recipe_images(popular_recipes)
-
-    popular_cuisines = [{"id": cuisine.pk, "cuisine": cuisine.name}
-        for cuisine in Cuisine.objects.all()
-    ]
-
+    popular_foods = popular_recipes()[ : POPULAR_RECIPE_COUNT]
+    popular_cuisines = (
+        Cuisine.objects
+        .annotate(total_visits=Sum("recipes__visited_count"), recipe_count=Count("recipes"))
+        .filter(recipe_count__gt=0)
+        .order_by("-total_visits", "-recipe_count", "name")[ : POPULAR_CUISINE_COUNT]
+    )
     return render(request, "recipes/homepage.html", {
-        "popular_foods" : popular_recipes,
+        "popular_foods" : popular_foods,
         "popular_cuisines" : popular_cuisines,
     })
 
 
 def cuisine(request, cuisine_id):
     cuisine = get_object_or_404(Cuisine, pk=cuisine_id)
-
-    recipes = Recipe.objects.filter(cuisines=cuisine_id).order_by("-visited_count")[:CUISINE_RECIPE_COUNT]
-    for recipe in recipes:
-        print(recipe)
+    recipes = popular_recipes(cuisine.recipes.all())[ : CUISINE_RECIPE_COUNT]
     return render(request, "recipes/cuisine.html", {
         "cuisine" : cuisine.name,
         "recipes" : recipes,
@@ -51,84 +52,43 @@ def cuisine(request, cuisine_id):
 def recipe(request, recipe_id):
     recipe_obj = get_object_or_404(Recipe, pk=recipe_id)
     Recipe.objects.filter(pk=recipe_obj.pk).update(visited_count=F("visited_count") + 1)
-    ingredients = Ingredient.objects.filter(recipe_ingredients__recipe=recipe)
 
     return render(request, "recipes/recipe.html", {
         "recipe": recipe_obj,
-        "recipe_ingredients": ingredients,
+        "recipe_ingredients": recipe_obj.ingredients.select_related("ingredient"),
     })
 
 
 def search(request):
-    return render(request, 'recipes/search.html')
+    cuisines = Cuisine.objects.filter(recipes__isnull=False).distinct().order_by("name")
+    return render(request, "recipes/search.html", {"cuisines": cuisines})
 
 
 def results(request):
-    query = request.GET.get('search', '').strip()
-    cuisine = request.GET.get('cuisine', '').strip()
-    calorie = request.GET.get('calorie', '').strip()
+    query = request.GET.get("search", "").strip()
+    cuisine_id = request.GET.get("cuisine", "").strip()
+    checked_diets = [key for key in DIET_FILTERS if request.GET.get(key)]
 
-    diets = []
+    recipes = Recipe.objects.all()
+    if query:
+        recipes = recipes.filter(name__icontains=query)
+    if cuisine_id.isdigit():
+        recipes = recipes.filter(cuisines=cuisine_id)
+    for key in checked_diets:
+        recipes = recipes.filter(diets__name__in=DIET_FILTERS[key])
 
-    if request.GET.get('gluten'):
-        diets.append('gluten free')
-    if request.GET.get('keto'):
-        diets.append('ketogenic')
-    if request.GET.get('vegetarian'):
-        diets.append('vegetarian')
-    if request.GET.get('vegan'):
-        diets.append('vegan')
-    if request.GET.get('pescetarian'):
-        diets.append('pescetarian')
-    diet = ','.join(diets)
+    recipes = popular_recipes(recipes.distinct())[ : SEARCH_RESULT_COUNT]
 
-    if not query:
-        return render(request, 'recipes/results.html', {
-            'results': [],
-            'query': '',
-            'cuisine': cuisine,
-            'diet': diet,
-            'maxCalories': calorie
-        })
+    cuisine_name = Cuisine.objects.filter(pk=cuisine_id).values_list("name", flat=True).first() if cuisine_id.isdigit() else None
+    filters = ([cuisine_name] if cuisine_name else []) + [
+        DIET_FILTERS[key][0].title() for key in checked_diets
+    ]
 
-    url = "https://api.spoonacular.com/recipes/complexSearch"
-
-    params = {
-        'apiKey': SPOONACULAR_API_KEY,
-        'query': query,
-        'cuisine': cuisine,
-        'diet': diet,
-        'maxCalories': calorie if calorie else 1000000,
-        'number': 10
-    }
-    # print(params)
-
-    try:
-        response = requests.get(url, params=params, timeout=10)
-        response.raise_for_status()
-
-        data = response.json()
-        results = data.get('results', [])
-
-        print(f"RESULTS: {response.text}")
-
-        return render(request, 'recipes/results.html', {
-            'results': results,
-            'query': query,
-            'cuisine': cuisine,
-            'diet': diet,
-            'maxCalories': calorie
-        })
-
-    except requests.RequestException:
-        return render(request, 'recipes/results.html', {
-            'results': [],
-            'query': query,
-            'cuisine': cuisine,
-            'diet': diet,
-            'maxCalories': calorie,
-            'error': 'Error. Please try again.'
-        })
+    return render(request, "recipes/results.html", {
+        "recipes": recipes,
+        "query": query,
+        "filters": filters,
+    })
 
 
 def about(request):

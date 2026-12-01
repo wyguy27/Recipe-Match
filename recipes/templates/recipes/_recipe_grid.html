@@ -1,8 +1,9 @@
+{% load static %}
 <div class="recipe-grid">
     {% for r in recipes %}
-        <div class="recipe-card">
-            <img src="{{r.image}}" alt="{{r.name}}">
+        <a class="recipe-card" href="{% url 'recipe' r.id %}">
+            <img src="{% if r.image %}{{r.image}}{% else %}{% static 'recipes/food.png' %}{% endif %}" alt="{{r.name}}">
             <p>{{r.name}}</p>
-        </div>
+        </a>
     {% endfor %}
 </div>

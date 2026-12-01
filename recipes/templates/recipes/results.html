@@ -1,30 +1,21 @@
 {% extends "recipes/base.html" %}
 
-{% block title %}Search Recipes{% endblock %}
+{% block title %}Search Results - Recipe Match{% endblock %}
 
 {% block content %}
+    <h2>Search Recipes</h2>
+    {% include "recipes/_search_form.html" %}
 
-<p>Showing results for: <strong>{{ query }}</strong></p>
+    <h2 style="margin-top: 2.5rem;">Results</h2>
+    <p class="results-summary">
+        {{ recipes|length }} recipe{{ recipes|length|pluralize }}
+        {% if query %}for <strong>"{{ query }}"</strong>{% endif %}
+        {% if filters %}· {{ filters|join:", " }}{% endif %}
+    </p>
 
-{% if error %}
-    <p class="error">{{ error }}</p>
-{% endif %}
-
-{% if results %}
-{% for recipe in results %}
-
-    <div class="recipe-card">
-        <h2>{{ recipe.title }}</h2>
-
-        <img src="{{ recipe.image }}" alt="{{ recipe.title }}">
-
-        <p>Recipe ID: {{ recipe.id }}</p>
-    </div>
-
-{% endfor %}
-
-{% else %}
-    <p>No recipes found.</p>
-{% endif %}
-
+    {% if recipes %}
+        {% include "recipes/_recipe_grid.html" %}
+    {% else %}
+        <p class="empty-state">No recipes found. Try a different search or fewer filters.</p>
+    {% endif %}
 {% endblock %}

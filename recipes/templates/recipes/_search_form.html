@@ -1,0 +1,33 @@
+<form class="search-form" method="GET" action="{% url 'results' %}">
+    <div class="search-row">
+        <input type="text" name="search" value="{{ query }}" placeholder="What would you like to cook?" aria-label="Search recipes">
+        <select name="cuisine" aria-label="Cuisine">
+            <option value="">Any cuisine</option>
+            {% for c in cuisines %}
+                <option value="{{ c.id }}" {% if c.id|stringformat:"s" == selected_cuisine %}selected{% endif %}>{{ c.name|title }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="search-button">Search</button>
+    </div>
+
+    <div class="search-filters">
+        <strong>Dietary:</strong>
+        {% for key, label in diet_options %}
+            <label><input type="checkbox" name="{{ key }}" value="1" {% if key in checked_diets %}checked{% endif %}> {{ label }}</label>
+        {% endfor %}
+    </div>
+
+    <details class="fridge" {% if checked_ingredients or more_ingredients %}open{% endif %}>
+        <summary>What's in your fridge?</summary>
+        <p class="fridge-hint">Click what you have. Recipes that use the most of it show up first.</p>
+        <div class="fridge-chips">
+            {% for ing in fridge_ingredients %}
+                <label class="chip">
+                    <input type="checkbox" name="ingredient" value="{{ ing.id }}" {% if ing.id in checked_ingredients %}checked{% endif %}>
+                    {{ ing.name }}
+                </label>
+            {% endfor %}
+        </div>
+        <input type="text" name="more_ingredients" value="{{ more_ingredients }}" placeholder="Anything else? e.g. chickpeas, feta, kale" aria-label="Other ingredients, separated by commas">
+    </details>
+</form>

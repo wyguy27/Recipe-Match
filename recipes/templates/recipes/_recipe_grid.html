@@ -4,6 +4,7 @@
         <a class="recipe-card" href="{% url 'recipe' r.id %}">
             <img src="{% if r.image %}{{r.image}}{% else %}{% static 'recipes/food.png' %}{% endif %}" alt="{{r.name}}">
             <p>{{r.name}}</p>
+            {% if r.matched %}<span class="match-count">Uses {{ r.matched }} of your ingredient{{ r.matched|pluralize }}</span>{% endif %}
         </a>
     {% endfor %}
 </div>

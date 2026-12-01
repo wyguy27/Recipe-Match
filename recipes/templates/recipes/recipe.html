@@ -1,28 +1,20 @@
 {% extends "recipes/base.html" %}
 {% load static %}
 
-{% block title %} {{recipe.name}} {% endblock %} 
-{% block extra_head %}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
-
-    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400..700;1,400..700&family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'recipes/recipes.css' %}">
-{% endblock %}
+{% block title %}{{recipe.name}} - Recipe Match{% endblock %}
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'recipes/recipes.css' %}">
 {% endblock %}
 
 {% block content %}
     <div class = "recipe-page">
-        <h1 class = "recipe-title"> {{recipe.name}} </h1> 
+        <h1 class = "recipe-title"> {{recipe.name}} </h1>
         <div class = "recipe-tags">
             {% if recipe.cuisines.all %}
                 <div class="tag-group">
                     <strong class="tag-label tag-label-cuisine">Cuisine:</strong>
                     {% for cuisine in recipe.cuisines.all %}
-                        <span class="tag tag-cuisine">{{ cuisine.name|title }}</span>
+                        <a class="tag tag-cuisine" href="{% url 'cuisine' cuisine.id %}">{{ cuisine.name|title }}</a>
                     {% endfor %}
                 </div>
             {% endif %}
@@ -35,24 +27,24 @@
                 </div>
             {% endif %}
         </div>
-        
+
         {% if recipe.image %}
-            <img class="recipe-image" src="{{ recipe.image }}" alt="{{ recipe.name }}"> 
+            <img class="recipe-image" src="{{ recipe.image }}" alt="{{ recipe.name }}">
         {% endif %}
-        <div class = "recipe-info"> 
-            {% if recipe.servings %} 
-                <p><strong> Servings: </strong> {{recipe.servings}} </p> 
+        <div class = "recipe-info">
+            {% if recipe.servings %}
+                <p><strong> Servings: </strong> {{recipe.servings}} </p>
             {% endif %}
 
-            {% if recipe.read_time %}
+            {% if recipe.ready_time %}
                 <p><strong> Ready in: </strong> {{recipe.ready_time}} mins</p>
             {% endif %}
         </div>
 
        <div class = "recipe-body">
             <section class = "recipe-items">
-                <h2> Ingredients</h2> 
-                <ul class = "ingredients-list"> 
+                <h2> Ingredients</h2>
+                <ul class = "ingredients-list">
                     {% for ri in recipe_ingredients %}
                         <li> {{ri.ingredient.name}}</li>
                     {% empty %}
@@ -63,9 +55,9 @@
 
             <section class = "recipe-instructions">
                 <h2> Instructions </h2>
-                {{recipe.instructions|safe}}
+                {{recipe.instructions|linebreaks}}
 
-            </section> 
+            </section>
         </div>
         {% if recipe.source_url %}
             <p class="recipe-source">
@@ -76,4 +68,3 @@
     </div>
 
 {% endblock %}
-

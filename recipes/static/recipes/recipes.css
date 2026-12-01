@@ -1,20 +1,20 @@
+/* Recipe detail page. Layout by Christina; colors use the theme
+   variables defined in style.css so it matches the homepage. */
 .recipe-page {
   max-width: 900px;
   margin: 0 auto;
   padding: 32px;
-  background-color: #F3EADB;
-  font-family: 'Nunito', sans-serif;
-}
-.recipe-page h2 {
-  font-family: 'Lora', serif;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
 .recipe-title {
-  font-family: 'Lora', serif;
   font-size: 2.25rem;
-  margin-bottom: 1rem;
+  margin: 0 0 1rem;
   text-align: center;
-
+  letter-spacing: -0.02em;
 }
 
 .recipe-tags {
@@ -33,6 +33,7 @@
   justify-content: center;
   align-items: center;
 }
+
 .tag-label-diet {
   color: #1E6B34;
 }
@@ -41,16 +42,14 @@
   color: #9A4A00;
 }
 
-
-
 .tag {
-  border: none;
   border-radius: 9999px;
-  padding: 10px 20px;
+  padding: 6px 14px;
   text-align: center;
   white-space: nowrap;
   display: inline-block;
-  cursor: pointer;
+  text-decoration: none;
+  font-size: 0.9rem;
 }
 
 .tag-cuisine {
@@ -58,14 +57,19 @@
   color: #9A4A00;
 }
 
+a.tag-cuisine:hover {
+  background-color: #ffd7ae;
+}
+
 .tag-diet {
   background-color: #DDF3E0;
   color: #1E6B34;
 }
+
 .recipe-image {
   margin: 16px auto;
   border-radius: 12px;
-  height:auto;
+  height: auto;
   display: block;
   width: 100%;
   max-width: 400px;
@@ -74,34 +78,65 @@
 .recipe-info {
   display: flex;
   justify-content: space-around;
-  border-top: 1px solid #5A4632;
-  border-bottom: 1px solid #5A4632;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   padding: 10px 0;
 }
+
+.recipe-info p {
+  margin: 0;
+}
+
 .recipe-body {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  grid-template-columns: 1fr 2fr;
+  gap: 24px;
   margin-top: 24px;
-
 }
-.recipe-body h2 {
+
+#content .recipe-body h2 {
   margin-top: 0;
+  font-size: 1.3rem;
 }
 
-.recipe-items{
-  background-color: #FFFDF8;
-  border-radius: 12px;
+.recipe-items {
+  background-color: var(--brand-tint);
+  border-radius: var(--radius);
   padding: 16px;
-  color: #2B2118;
-}
-.recipe-instructions{
-  padding: 16px;
-  border-left: 1px solid #5A4632;
-  color: #2B2118;
 }
 
+.ingredients-list {
+  padding-left: 1.2rem;
+  margin: 0;
+  line-height: 1.6;
+}
 
+.recipe-instructions {
+  padding: 0 16px;
+  line-height: 1.6;
+}
 
+.recipe-source {
+  text-align: center;
+  margin: 24px 0 0;
+}
 
+.recipe-source a {
+  color: var(--brand-dark);
+  font-weight: 600;
+}
 
+/* Stack ingredients above instructions on phones */
+@media (max-width: 700px) {
+  .recipe-page {
+    padding: 20px;
+  }
+
+  .recipe-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recipe-instructions {
+    padding: 0;
+  }
+}
